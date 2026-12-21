@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>बीकानेर मिष्ठान भण्डार - पिल्लू खेड़ा मंडी</title>
+  <style>
+    :root { --maroon: #7a1c1c; --green: #1b6e3a; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; background: #f7f4ef; color: #222; }
+    header { background: var(--maroon); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .shop-title { font-size: 18px; font-weight: bold; }
+    .shop-sub { font-size: 12px; opacity: 0.9; }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; background: #fff; color: var(--maroon); }
+    .tabs button.active { background: #f0d9a8; }
+    .container { max-width: 720px; margin: 16px auto; padding: 0 12px 24px; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .card h3 { margin: 0 0 10px; font-size: 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+    input, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc; font-family: inherit; font-size: 14px; }
+    .btn { background: var(--maroon); color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    .btn-green { background: var(--green); color: #fff; border: none; cursor: pointer; font-weight: bold; padding: 12px; width: 100%; font-size: 16px; border-radius: 6px; }
+    .btn-small { padding: 4px 8px; font-size: 12px; }
+    .btn-ghost { background: #fff; color: var(--maroon); border: 1px solid var(--maroon); }
+    .hidden { display: none !important; }
+    .status { font-size: 13px; color: #8a5a00; background: #fff6e0; border-radius: 6px; padding: 8px 10px; margin: 0 0 10px; }
+    .status:empty { display: none; }
+    .status.error { color: #8b1b1b; background: #fdecec; }
+    .item-name { flex: 1; min-width: 140px; }
+    .muted { color: #666; font-size: 12px; }
+    .hint { font-size: 12px; color: #555; line-height: 1.6; }
+    .hint code { background: #f2eee8; padding: 1px 4px; border-radius: 3px; }
+    .hint ol { padding-left: 18px; margin: 6px 0; }
+    .item-edit { display: grid; grid-template-columns: 1fr 92px 36px; gap: 6px; margin-bottom: 6px; }
+    .item-edit input { width: 100%; }
+    #qrBox { text-align: center; padding: 10px; }
+    footer { text-align: center; color: #7a6a5a; font-size: 11px; padding: 0 12px 18px; }
+    a { color: var(--maroon); }
+    .refresh { background: none; border: none; color: var(--maroon); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="shop-title">बीकानेर मिष्ठान भण्डार</div>
+      <div class="shop-sub">पिल्लू खेड़ा मंडी | फ़ोन: 9306340682</div>
+    </div>
+    <div class="tabs">
+      <button id="tabBtnCustomer" class="active" onclick="showTab('customer')">मेन्यू</button>
+      <button id="tabBtnAdmin" onclick="showTab('admin')">एडमिन</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- ग्राहक व्यू -->
+    <section id="customer">
+      <div class="card">
+        <h3>ताज़ा मिठाइयाँ व नमकीन <button class="refresh" onclick="loadMenu()">↻ रेट ताज़ा करें</button></h3>
+        <p id="menuStatus" class="status"></p>
+        <div id="menuList"></div>
+      </div>
+
+      <div class="card">
+        <h3>आपका कार्ट</h3>
+        <div id="cartList">कार्ट खाली है</div>
+        <div class="row" style="margin-top:12px;">
+          <strong>कुल बिल: ₹<span id="cartTotal">0</span></strong>
+        </div>
+        <div class="row">
+          <input id="custName" placeholder="आपका नाम *" style="flex:1;" />
+          <input id="custPhone" type="tel" placeholder="मोबाइल नंबर *" style="flex:1;" />
+        </div>
+        <div class="row">
+          <input id="custNote" placeholder="पता या खास निर्देश (जैसे: गिफ्ट पैक / कम मीठा)" style="width:100%;" />
+        </div>
+        <button class="btn-green" onclick="placeOrder()">WhatsApp पर ऑर्डर भेजें</button>
+        <p id="orderMsg" style="color:#7a1c1c; font-weight:bold;"></p>
+      </div>
+    </section>
+
+    <!-- एडमिन व्यू -->
+    <section id="admin" class="hidden">
+      <div class="card" id="adminSetup">
+        <h3>एडमिन सेटअप (सिर्फ़ एक बार)</h3>
+        <p class="hint">रेट बदलने के लिए एक GitHub टोकन चाहिए। इससे आपके बदलाव <code>menu.json</code> में सेव होते हैं और सभी ग्राहकों को नई रेट दिखती हैं।</p>
+        <ol class="hint">
+          <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> खोलें और नया token बनाएँ।</li>
+          <li>Repository access में सिर्फ़ <code>bikaner-mishthan-bhandar</code> चुनें।</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b> दें।</li>
+          <li>टोकन नीचे चिपकाकर "टोकन सेव करें" दबाएँ।</li>
+        </ol>
+        <div class="row">
+          <input id="tokenInput" type="password" placeholder="github_pat_..." style="flex:1;" autocomplete="off" />
+          <button class="btn" onclick="saveToken()">टोकन सेव करें</button>
+        </div>
+        <p id="setupStatus" class="status"></p>
+      </div>
+
+      <div class="card hidden" id="adminEditor">
+        <h3>रेट बदलें</h3>
+        <p id="adminStatus" class="status"></p>
+        <div id="draftList"></div>
+        <div class="row">
+          <button class="btn btn-ghost" onclick="addDraftItem()">+ नया आइटम</button>
+          <button class="btn" onclick="saveDraft()">GitHub पर सेव करें</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost btn-small" onclick="clearToken()">टोकन हटाएं</button>
+          <a class="muted" id="editOnGithub" target="_blank" rel="noopener">menu.json सीधे GitHub पर खोलें</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>स्थाई QR कोड (लिंक नहीं बदलेगा)</h3>
+        <div class="row">
+          <input id="shopUrl" placeholder="अपनी वेबसाइट का स्थायी लिंक यहाँ डालें" style="flex:1;" />
+          <button class="btn" onclick="makeQR()">QR बनाएं</button>
+        </div>
+        <div id="qrBox">
+          <img id="qrImg" alt="QR Code" style="max-width:220px; display:none; margin-top:10px;" />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>v1.0.0 · 21 Dec 2026 · रेट अपडेट: <span id="updatedAt">—</span></footer>
+
+  <script>
+    const CONFIG = {
+      whatsapp: "919306340682",
+      shopName: "बीकानेर मिष्ठान भण्डार",
+      repo: "vaniparth0-a11y/bikaner-mishthan-bhandar",
+      branch: "main",
+      menuPath: "menu.json",
+      version: "1.0.0",
+      buildDate: "21 Dec 2026"
+    };
+
+    const CACHE_KEY = "bikaner_menu_cache_v2";
+    const TOKEN_KEY = "bikaner_gh_token_v1";
+
+    let menu = [];        // [{ id, name, price }]
+    let cart = [];        // [{ id, qty }]
+    let draft = [];       // admin working copy
+    let draftSha = null;
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const money = n => "₹" + Number(n).toLocaleString("en-IN");
+    const sameId = (a, b) => String(a) === String(b);
+
+    function setStatus(el, text, isError) {
+      const node = typeof el === "string" ? $(el) : el;
+      node.textContent = text || "";
+      node.classList.toggle("error", !!isError);
+    }
+
+    /* ---------- टैब ---------- */
+    function showTab(tab) {
+      $("customer").classList.toggle("hidden", tab !== "customer");
+      $("admin").classList.toggle("hidden", tab !== "admin");
+      $("tabBtnCustomer").classList.toggle("active", tab === "customer");
+      $("tabBtnAdmin").classList.toggle("active", tab === "admin");
+      if (tab === "admin") openAdmin();
+    }
+
+    /* ---------- मेन्यू लोड (साझा menu.json) ---------- */
+    async function loadMenu() {
+      setStatus("menuStatus", "रेट लोड हो रही हैं…");
+      try {
+        const res = await fetch(CONFIG.menuPath + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.items)) throw new Error("menu.json का फ़ॉर्मैट गलत है");
+        menu = data.items;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        setStatus("menuStatus", "");
+        showUpdated(data.updatedAt);
+      } catch (err) {
+        let cached = null;
+        try { cached = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { cached = null; }
+        if (cached && Array.isArray(cached.items)) {
+          menu = cached.items;
+          showUpdated(cached.updatedAt);
+          setStatus("menuStatus", "नई रेट नहीं मिल सकीं (" + err.message + ") — पुरानी सूची दिख रही है।");
+        } else {
+          menu = [];
+          setStatus("menuStatus", "रेट लोड नहीं हो सकीं (" + err.message + ")। इंटरनेट जाँचकर ↻ रेट ताज़ा करें दबाएँ।", true);
+        }
+      }
+      renderAll();
+    }
+
+    function showUpdated(iso) {
+      if (!iso) { $("updatedAt").textContent = "—"; return; }
+      const d = new Date(iso);
+      if (isNaN(d)) { $("updatedAt").textContent = "—"; return; }
+      $("updatedAt").textContent = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    /* ---------- ग्राहक: मेन्यू ---------- */
+    function renderMenu() {
+      const el = $("menuList");
+      if (!menu.length) {
+        el.innerHTML = '<p class="muted">अभी कोई आइटम नहीं है।</p>';
+        return;
+      }
+      el.innerHTML = menu.map(m => `
+        <div class="row" style="border-bottom:1px solid #eee; padding-bottom:6px;">
+          <div class="item-name"><strong>${esc(m.name)}</strong> — ${money(m.price)}</div>
+          <button class="btn" onclick="addToCart(${JSON.stringify(m.id)})">+ जोड़ें</button>
+        </div>
+      `).join("");
+    }
+
+    /* ---------- ग्राहक: कार्ट ---------- */
+    function addToCart(id) {
+      const found = cart.find(c => sameId(c.id, id));
+      if (found) found.qty += 1;
+      else cart.push({ id: id, qty: 1 });
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const found = cart.find(c => sameId(c.id, id));
+      if (!found) return;
+      found.qty += delta;
+      if (found.qty <= 0) cart = cart.filter(c => !sameId(c.id, id));
+      renderCart();
+    }
+
+    function cartTotal() {
+      return cart.reduce((s, c) => {
+        const it = menu.find(m => sameId(m.id, c.id));
+        return s + (it ? Number(it.price) * c.qty : 0);
+      }, 0);
+    }
+
+    function renderCart() {
+      const el = $("cartList");
+      cart = cart.filter(c => menu.some(m => sameId(m.id, c.id)));
+      if (!cart.length) {
+        el.textContent = "कार्ट खाली है";
+        $("cartTotal").textContent = "0";
+        return;
+      }
+      el.innerHTML = cart.map(c => {
+        const it = menu.find(m => sameId(m.id, c.id));
+        return `
+        <div class="row">
+          <span>${esc(it.name)}</span>
+          <span>
+            <button class="btn-small btn" onclick="changeQty(${JSON.stringify(c.id)}, -1)">-</button>
+            <strong> ${c.qty} </strong>
+            <button class="btn-small btn" onclick="changeQty(${JSON.stringify(c.id)}, 1)">+</button>
+            &nbsp;${money(Number(it.price) * c.qty)}
+          </span>
+        </div>`;
+      }).join("");
+      $("cartTotal").textContent = cartTotal().toLocaleString("en-IN");
+    }
+
+    /* ---------- ग्राहक: ऑर्डर ---------- */
+    function placeOrder() {
+      const name = $("custName").value.trim();
+      const phone = $("custPhone").value.trim();
+      const note = $("custNote").value.trim();
+      const msgEl = $("orderMsg");
+
+      if (!cart.length) { msgEl.textContent = "कृपया पहले कोई मिठाई चुनें।"; return; }
+      if (!name || !phone) { msgEl.textContent = "कृपया अपना नाम और मोबाइल नंबर डालें।"; return; }
+      if (phone.replace(/\D/g, "").length < 10) { msgEl.textContent = "कृपया सही मोबाइल नंबर डालें।"; return; }
+
+      const itemLines = cart.map(c => {
+        const it = menu.find(m => sameId(m.id, c.id));
+        return "• " + it.name + " x " + c.qty + " = ₹" + Number(it.price) * c.qty;
+      }).join("\n");
+      const total = cartTotal();
+
+      const message =
+`*नया ऑर्डर - बीकानेर मिष्ठान भण्डार*
+नाम: ${name}
+फ़ोन: ${phone}
+${note ? "नोट/पता: " + note + "\n" : ""}
+*ऑर्डर आइटम:*
+${itemLines}
+
+*कुल बिल: ₹${total}*`;
+
+      window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`, "_blank");
+      msgEl.textContent = "WhatsApp खुल रहा है—कृपया मैसेज 'Send' करें।";
+    }
+
+    /* ---------- एडमिन ---------- */
+    function openAdmin() {
+      $("editOnGithub").href = `https://github.com/${CONFIG.repo}/edit/${CONFIG.branch}/${CONFIG.menuPath}`;
+      if (!token) {
+        $("adminSetup").classList.remove("hidden");
+        $("adminEditor").classList.add("hidden");
+        return;
+      }
+      $("adminSetup").classList.add("hidden");
+      $("adminEditor").classList.remove("hidden");
+      if (!draft.length) loadDraft();
+    }
+
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function b64ToUtf8(b64) {
+      const bin = atob(String(b64).replace(/\s/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghRequest(path, opts) {
+      opts = opts || {};
+      const res = await fetch("https://api.github.com" + path, {
+        method: opts.method || "GET",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: opts.body
+      });
+      if (!res.ok) {
+        let detail = "";
+        try { const j = await res.json(); detail = j.message || ""; } catch (e) { detail = ""; }
+        let hint = "";
+        if (res.status === 401) hint = "टोकन ग़लत है या समय-समाप्त हो गया—नया टोकन बनाएँ।";
+        else if (res.status === 403) hint = "टोकन में Contents: Read and write अनुमति नहीं है।";
+        else if (res.status === 404) hint = "menu.json या रिपॉज़िटरी नहीं मिली।";
+        else if (res.status === 409) hint = "फ़ाइल किसी और ने बदल दी है—दोबारा लोड करके फिर सेव करें।";
+        throw new Error(("GitHub " + res.status + " " + detail + " " + hint).trim());
+      }
+      return res.json();
+    }
+
+    async function saveToken() {
+      const t = $("tokenInput").value.trim();
+      if (!t) { setStatus("setupStatus", "टोकन खाली है।", true); return; }
+      token = t;
+      setStatus("setupStatus", "टोकन जाँचा जा रहा है…");
+      try {
+        await ghRequest(`/repos/${CONFIG.repo}`);
+        localStorage.setItem(TOKEN_KEY, token);
+        $("tokenInput").value = "";
+        setStatus("setupStatus", "");
+        openAdmin();
+      } catch (err) {
+        token = "";
+        setStatus("setupStatus", "टोकन काम नहीं कर रहा: " + err.message, true);
+      }
+    }
+
+    function clearToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      token = "";
+      draft = [];
+      draftSha = null;
+      openAdmin();
+    }
+
+    async function loadDraft() {
+      setStatus("adminStatus", "GitHub से रेट लोड हो रही हैं…");
+      try {
+        const data = await ghRequest(`/repos/${CONFIG.repo}/contents/${CONFIG.menuPath}?ref=${CONFIG.branch}`);
+        draftSha = data.sha;
+        const parsed = JSON.parse(b64ToUtf8(data.content));
+        draft = (parsed.items || []).map(it => ({ id: it.id, name: it.name, price: it.price }));
+        renderDraft();
+        setStatus("adminStatus", "");
+      } catch (err) {
+        setStatus("adminStatus", "रेट लोड नहीं हो सकीं: " + err.message, true);
+      }
+    }
+
+    function renderDraft() {
+      $("draftList").innerHTML = draft.map((it, i) => `
+        <div class="item-edit">
+          <input value="${esc(it.name)}" placeholder="नाम (जैसे काजू कतली 1kg)" oninput="updateDraft(${i}, 'name', this.value)" aria-label="आइटम का नाम" />
+          <input type="number" min="1" step="1" value="${esc(it.price)}" placeholder="दाम" oninput="updateDraft(${i}, 'price', this.value)" aria-label="दाम" />
+          <button class="btn btn-small" onclick="removeDraft(${i})" title="हटाएं">✕</button>
+        </div>
+      `).join("") || '<p class="muted">कोई आइटम नहीं है।</p>';
+    }
+
+    function updateDraft(i, field, value) {
+      if (!draft[i]) return;
+      draft[i][field] = value;
+    }
+
+    function removeDraft(i) {
+      draft.splice(i, 1);
+      renderDraft();
+    }
+
+    function addDraftItem() {
+      draft.push({ id: Date.now(), name: "", price: "" });
+      renderDraft();
+    }
+
+    async function saveDraft() {
+      if (!token) return;
+      const items = draft
+        .filter(it => String(it.name).trim() && Number(it.price) > 0)
+        .map(it => ({ id: it.id, name: String(it.name).trim(), price: Number(it.price) }));
+      const dropped = draft.length - items.length;
+
+      if (!items.length) {
+        setStatus("adminStatus", "कम से कम एक आइटम में नाम और ₹1 से ज़्यादा दाम भरें।", true);
+        return;
+      }
+
+      const payload = { shop: CONFIG.shopName, updatedAt: new Date().toISOString(), items: items };
+      setStatus("adminStatus", "GitHub पर सेव हो रहा है…");
+
+      try {
+        await ghRequest(`/repos/${CONFIG.repo}/contents/${CONFIG.menuPath}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            message: "रेट अपडेट: " + new Date().toLocaleString("en-IN"),
+            content: utf8ToB64(JSON.stringify(payload, null, 2) + "\n"),
+            sha: draftSha,
+            branch: CONFIG.branch
+          })
+        });
+        menu = items;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+        showUpdated(payload.updatedAt);
+        renderAll();
+        await loadDraft();
+        setStatus("adminStatus", "सेव हो गया।" + (dropped ? " " + dropped + " खाली पंक्ति छोड़ दी गई।" : "") + " GitHub Pages पर 1-2 मिनट में सबको नई रेट दिखेंगी।");
+      } catch (err) {
+        setStatus("adminStatus", "सेव नहीं हुआ: " + err.message, true);
+      }
+    }
+
+    /* ---------- QR ---------- */
+    function makeQR() {
+      const url = $("shopUrl").value.trim();
+      if (!url) return;
+      const img = $("qrImg");
+      img.src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(url);
+      img.style.display = "inline-block";
+    }
+
+    function renderAll() {
+      renderMenu();
+      renderCart();
+    }
+
+    showTab("customer");
+    loadMenu();
+  </script>
+</body>
+</html>
